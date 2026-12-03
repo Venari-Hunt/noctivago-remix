@@ -1289,16 +1289,16 @@ main:has(> .tab-panel:not(.hidden) .editor-tab.rx) { padding: 0 24px 16px; }
 
 /* Buttons */
 .rx-b { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 32px; padding-inline: 12px; border: 0; border-radius: 12px; background: var(--surface-hover); color: var(--text); font: inherit; font-weight: 600; font-size: 13px; cursor: pointer; white-space: nowrap; transition: background 120ms cubic-bezier(.2,.8,.2,1); }
-.rx-b:hover { background: #36363d; }
-.rx-b:active { background: #28282e; }
+.rx-b:hover { background: var(--surface-raised, #36363d); }
+.rx-b:active { background: var(--surface-pressed, #28282e); }
 .rx-b.rx-ghost { background: transparent; color: var(--text-dim); }
 .rx-b.rx-ghost:hover { background: var(--surface-alt); color: var(--text); }
 .rx-b.rx-pri { background: var(--tint); color: var(--tint-ink); }
-.rx-b.rx-pri:hover { background: #473a17; }
-.rx-b.rx-pri:active { background: #30270f; }
-.rx-b.rx-play { width: 48px; height: 32px; padding: 0; background: var(--accent); color: #1a1500; }
-.rx-b.rx-play:hover { background: #e9c563; }
-.rx-b.rx-play:active { background: #cda63e; }
+.rx-b.rx-pri:hover { background: var(--tint-hover, #473a17); }
+.rx-b.rx-pri:active { background: var(--accent-soft-press, #30270f); }
+.rx-b.rx-play { width: 48px; height: 32px; padding: 0; background: var(--accent); color: var(--on-accent, #1a1500); }
+.rx-b.rx-play:hover { background: var(--accent-strong, #e9c563); }
+.rx-b.rx-play:active { background: var(--accent-press, #cda63e); }
 .rx-i { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 12px; background: transparent; color: var(--text-dim); font: inherit; font-weight: 700; font-size: 13px; cursor: pointer; flex: none; }
 .rx-i:hover { background: var(--surface-hover); color: var(--text); }
 .rx-i[aria-pressed="true"], .rx-i.editor-sticky-solo-active, .rx-i.btn-svg-icon-active { background: var(--tint); color: var(--tint-ink); }
@@ -1333,7 +1333,7 @@ main:has(> .tab-panel:not(.hidden) .editor-tab.rx) { padding: 0 24px 16px; }
 .rx-pick { position: relative; margin: 0; width: 224px; max-width: 100%; }
 .rx-pick .editor-sound-search { width: 100%; height: 32px; padding: 0 36px 0 12px; border: 0; border-radius: 12px; background: var(--surface-hover); color: var(--text); font: inherit; font-weight: 600; font-size: 13px; text-overflow: ellipsis; cursor: pointer; }
 .rx-pick .editor-sound-search::placeholder { color: var(--text); opacity: 1; }
-.rx-pick .editor-sound-search:hover { background: #36363d; }
+.rx-pick .editor-sound-search:hover { background: var(--surface-raised, #36363d); }
 .rx-pick .editor-sound-search:focus { cursor: text; }
 .rx-pick > .rx-icon { position: absolute; right: 12px; top: 8px; color: var(--text); pointer-events: none; }
 .rx-pick .editor-sound-options { z-index: 30; width: 320px; right: auto; padding: 4px; border: 0; border-radius: 12px; background: var(--surface-alt); box-shadow: 0 16px 48px rgb(0 0 0 / .5); }
@@ -1433,7 +1433,7 @@ main:has(> .tab-panel:not(.hidden) .editor-tab.rx) { padding: 0 24px 16px; }
 .rx-ring .rx-val { stroke: var(--accent); stroke-dasharray: calc(var(--p) * .75) 100; }
 .rx-ring .rx-unity { position: absolute; left: 23px; top: 0; width: 2px; height: 7px; background: var(--text-dim); pointer-events: none; }
 .rx-kn-input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
-.rx-ring:has(.rx-kn-input:focus-visible) { outline: 2px solid #8db8ff; outline-offset: 2px; border-radius: 50%; }
+.rx-ring:has(.rx-kn-input:focus-visible) { outline: 2px solid var(--focus-ring, #8db8ff); outline-offset: 2px; border-radius: 50%; }
 .rx-kn > label { margin-top: 2px; font-size: 12px; line-height: 16px; color: var(--text-dim); }
 .rx-kn > .editor-filter-value, .rx-kn > output { display: block; width: auto; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rx-kn.rx-kn-disabled { opacity: .38; }
@@ -1475,7 +1475,7 @@ main:has(> .tab-panel:not(.hidden) .editor-tab.rx) { padding: 0 24px 16px; }
 .rx-tile-face { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 64px; padding: 8px; border-radius: 12px; background: var(--surface-alt); color: var(--text-dim); font-size: 12px; line-height: 16px; }
 .rx-tile:hover .rx-tile-face { color: var(--text); }
 .rx-tile input:checked + .rx-tile-face { background: var(--tint); color: var(--tint-ink); font-weight: 600; }
-.rx-tile input:focus-visible + .rx-tile-face { outline: 2px solid #8db8ff; outline-offset: 2px; }
+.rx-tile input:focus-visible + .rx-tile-face { outline: 2px solid var(--focus-ring, #8db8ff); outline-offset: 2px; }
 .rx-srow1 { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
 .rx-loop-body .editor-suggest-loop-row { flex-direction: column; align-items: stretch; gap: 8px; margin: 0; }
 .rx-loop-body .editor-suggest-status { text-align: center; font-size: 12px; line-height: 16px; }
@@ -1541,7 +1541,7 @@ main:has(> .tab-panel:not(.hidden) .editor-tab.rx) { padding: 0 24px 16px; }
 /* Effect presets: chips (mock .chips.big .cwrap). */
 .rx-looks { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0; }
 .rx-chip { height: 28px; padding-inline: 12px; border: 0; border-radius: 8px; background: var(--surface-hover); color: var(--text); font: inherit; font-size: 13px; line-height: 28px; cursor: pointer; white-space: nowrap; }
-.rx-chip:hover { background: #36363d; }
+.rx-chip:hover { background: var(--surface-raised, #36363d); }
 /* View tabs and the compare switch share the row above the canvas. */
 .rx-tabs { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; }
 
@@ -1609,7 +1609,7 @@ select.rx-field { padding-right: 8px; appearance: auto; color-scheme: dark; }
 .rx-copy-wrap { position: relative; overflow: hidden; }
 .rx-copy-wrap:has(> select.hidden) { display: none; }
 .rx-copy-wrap > select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-.rx-copy-wrap:has(> select:focus-visible) { outline: 2px solid #8db8ff; outline-offset: 2px; }
+.rx-copy-wrap:has(> select:focus-visible) { outline: 2px solid var(--focus-ring, #8db8ff); outline-offset: 2px; }
 .rx-scope.editor-mix-group-editor, .rx-scope.editor-mix-controls { margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
 
 /* Step 13b: rulers above the EQ graph (SUB to TREBLE, then C notes); same
@@ -1646,7 +1646,7 @@ main:has(> .tab-panel:not(.hidden) .editor-tab.rx) { padding: var(--space-2); ov
 .rx-in-preset .rx-field { flex: 1; width: auto; height: 32px; font-size: 13px; }
 .rx-search { display: flex; align-items: center; gap: 8px; height: 36px; margin: 0 4px; padding: 0 12px; border-radius: 10px; background: var(--surface); color: var(--text-dim); }
 .rx-search input { flex: 1; min-width: 0; height: 100%; padding: 0; background: none; border: 0; outline: 0; color: var(--text); font: inherit; }
-.rx-search:has(input:focus-visible) { outline: 2px solid #8db8ff; outline-offset: 2px; }
+.rx-search:has(input:focus-visible) { outline: 2px solid var(--focus-ring, #8db8ff); outline-offset: 2px; }
 .rx-list { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 2px; scrollbar-width: thin; }
 .rx-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px; border: 0; border-radius: 10px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .rx-item:hover, .rx-item.rx-item-hl { background: var(--surface); }
@@ -1700,9 +1700,9 @@ main:has(> .tab-panel:not(.hidden) .editor-tab.rx) { padding: var(--space-2); ov
 .rx-acts .rx-i { width: 36px; height: 36px; border-radius: 10px; }
 .rx-acts .rx-b { height: 36px; padding-inline: 14px; border-radius: 10px; }
 .rx-acts .rx-b:not(.rx-ghost):not(.rx-pri) { background: var(--surface-alt); }
-.rx-acts .rx-b.rx-pri { background: var(--accent); color: #1a1500; }
-.rx-acts .rx-b.rx-pri:hover { background: #e9c563; }
-.rx-acts .rx-b.rx-pri:active { background: #cda63e; }
+.rx-acts .rx-b.rx-pri { background: var(--accent); color: var(--on-accent, #1a1500); }
+.rx-acts .rx-b.rx-pri:hover { background: var(--accent-strong, #e9c563); }
+.rx-acts .rx-b.rx-pri:active { background: var(--accent-press, #cda63e); }
 .rx-acts .rx-b.rx-pri:disabled { background: var(--surface-alt); color: var(--text-dim); opacity: 1; }
 .rx-acts .editor-sticky-save { margin-left: 0; }
 .rx-acts .editor-sticky-time { font-size: 13px; color: var(--text-dim); }
@@ -1723,7 +1723,7 @@ main:has(> .tab-panel:not(.hidden) .editor-tab.rx) { padding: var(--space-2); ov
 .rx-vtabs button:hover { color: var(--text); }
 .rx-vtabs button[aria-pressed='true'] { color: var(--text); }
 .rx-vtabs button[aria-pressed='true']::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 1px; background: var(--accent); }
-.rx-vtabs button:focus-visible { outline: 2px solid #8db8ff; outline-offset: 2px; border-radius: 4px; }
+.rx-vtabs button:focus-visible { outline: 2px solid var(--focus-ring, #8db8ff); outline-offset: 2px; border-radius: 4px; }
 .rx-tabs .rx-compare { margin-left: auto; }
 
 /* The canvas takes the room left in the pane (mock .canvas: flex 1, 200 min). */
@@ -1881,7 +1881,7 @@ main:has(> .tab-panel:not(.hidden) .editor-tab.rx) { padding: var(--space-2); ov
 .rx-mrow { display: grid; grid-template-columns: 32px minmax(0, 1fr) 32px 32px; grid-auto-rows: 32px; align-items: center; gap: 0 8px; padding: 4px 4px 4px 0; border-radius: 10px; }
 .rx-mf { grid-column: 2 / 4; grid-row: 2; display: grid; grid-template-columns: minmax(0, 1fr) 32px; align-items: center; gap: 8px; }
 .rx-mpv { width: 32px; height: 32px; border-radius: 50%; }
-.rx-mrow-playing .rx-mpv, .rx-drow-playing .rx-mpv, .rx-iw-playing .rx-mpv { background: var(--accent); color: #1a1500; }
+.rx-mrow-playing .rx-mpv, .rx-drow-playing .rx-mpv, .rx-iw-playing .rx-mpv { background: var(--accent); color: var(--on-accent, #1a1500); }
 /* Loop sits at the end of line 2, under the arrow (owner, 2026-11-17: under Play looked cramped). On = tint; greyed for a natural loop. */
 .rx-mlp { width: 32px; height: 32px; border-radius: 8px; }
 .rx-mrow .rx-mlp { grid-column: 4; grid-row: 2; }
@@ -1900,7 +1900,7 @@ main:has(> .tab-panel:not(.hidden) .editor-tab.rx) { padding: var(--space-2); ov
 .rx-mrow-playing .rx-mnm, .rx-mrow-solo .rx-mnm { color: var(--accent); }
 .rx-mso { width: 32px; height: 32px; border: 0; border-radius: 10px; background: transparent; color: var(--text-dim); font: inherit; font-weight: 700; font-size: 13px; cursor: pointer; }
 .rx-mso:hover:not(:disabled) { background: var(--surface-hover); color: var(--text); }
-.rx-mso[aria-pressed="true"] { background: var(--accent); color: #1a1500; }
+.rx-mso[aria-pressed="true"] { background: var(--accent); color: var(--on-accent, #1a1500); }
 .rx-mso:disabled { cursor: default; opacity: .45; }
 .rx-mrow:hover { background: var(--surface); }
 .rx-mnm { font-size: 13px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1914,7 +1914,7 @@ main:has(> .tab-panel:not(.hidden) .editor-tab.rx) { padding: var(--space-2); ov
 .rx-fader .rx-fkn { top: 6px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--text); opacity: 0; }
 .rx-mrow:hover .rx-ffl, .rx-ctl:hover .rx-ffl { background: var(--accent); }
 .rx-mrow:hover .rx-fkn, .rx-ctl:hover .rx-fkn, .rx-fader:focus-visible .rx-fkn { opacity: 1; }
-.rx-fader:focus-visible { outline: 2px solid #8db8ff; outline-offset: 2px; border-radius: 4px; }
+.rx-fader:focus-visible { outline: 2px solid var(--focus-ring, #8db8ff); outline-offset: 2px; border-radius: 4px; }
 /* Pan: a center tick so "C" shows when the fill is empty. */
 .rx-fader-pan::after { content: ''; position: absolute; left: 50%; top: 7px; width: 2px; height: 10px; margin-left: -1px; border-radius: 1px; background: var(--text-dim); }
 .rx-grow { display: flex; align-items: center; gap: 12px; padding: 6px 8px; border: 0; border-radius: 10px; background: transparent; color: var(--text); font: inherit; text-align: left; width: 100%; min-height: 40px; cursor: pointer; }
@@ -1975,5 +1975,13 @@ main:has(> .tab-panel:not(.hidden) .editor-tab.rx) { padding: var(--space-2); ov
 .rx-mpop small { color: var(--text-dim); font-size: 12px; font-variant-numeric: tabular-nums; }
 .rx-mpop-row { display: flex; gap: 8px; }
 .rx-mpop-row .rx-b { flex: 1; background: var(--surface-alt); }
-.rx-mpop-row .rx-b:hover { background: #36363d; }
+.rx-mpop-row .rx-b:hover { background: var(--surface-raised, #36363d); }
 .rx-mpop-row .rx-del { color: #f0907a; }
+
+/* Reduced motion: no slides, marquee, or flashes. */
+@media (prefers-reduced-motion: reduce) {
+  .rx *, .rx *::before, .rx *::after { transition: none !important; }
+  .editor-sound-name-marquee { animation: none !important; }
+  .rx-shot .rx-mnm, .rx-shot .rx-gnm { animation: none !important; }
+  .rx-marker-btn.rx-flash { animation: none !important; }
+}
