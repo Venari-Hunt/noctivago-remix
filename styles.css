@@ -1640,7 +1640,7 @@ main:has(> .tab-panel:not(.hidden) .editor-tab.rx) { padding: var(--space-2); ov
 .rx-ib:hover { background: var(--surface); }
 .rx-chips { display: flex; gap: 8px; padding: 0 4px; }
 .rx-chips > button.rx-mchip { height: 32px; padding: 0 14px; border: 0; border-radius: 16px; background: var(--surface-alt); color: var(--text); font: inherit; font-weight: 600; font-size: 13px; cursor: pointer; }
-.rx-chips > button.rx-mchip.editor-mode-pill-active { background: var(--text); color: #141417; }
+.rx-chips > button.rx-mchip.editor-mode-pill-active { background: var(--text); color: var(--bg); }
 .rx-in-preset { display: none; align-items: center; gap: 8px; margin: 0 4px; font-size: 12px; color: var(--text-dim); }
 .rx[data-rx-mode='group'] .rx-in-preset { display: flex; }
 .rx-in-preset .rx-field { flex: 1; width: auto; height: 32px; font-size: 13px; }
@@ -1663,7 +1663,7 @@ main:has(> .tab-panel:not(.hidden) .editor-tab.rx) { padding: var(--space-2); ov
 .rx-prev { flex: none; gap: 4px; padding: 10px 12px 8px; }
 .rx-prow { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .rx-slot { display: contents; }
-.rx-pplay { width: 32px; height: 32px; flex: none; border: 0; border-radius: 50%; padding: 0; background: var(--text); color: #141417; display: grid; place-items: center; cursor: pointer; }
+.rx-pplay { width: 32px; height: 32px; flex: none; border: 0; border-radius: 50%; padding: 0; background: var(--text); color: var(--bg); display: grid; place-items: center; cursor: pointer; }
 .rx-pplay:hover { transform: scale(1.04); }
 .rx-pplay:disabled { opacity: .38; cursor: not-allowed; transform: none; }
 .rx-now { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
