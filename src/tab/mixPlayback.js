@@ -85,10 +85,10 @@ export function updateMixPlayPauseUI(tab, status) {
   tab._mixPlayPauseSignature = signature
 
   tab.els.mixPlayPause.innerHTML = playing ? PAUSE_ICON_SVG : PLAY_ICON_SVG
-  tab.els.mixPlayPause.title = playing ? 'Pause' : isActivePreset ? 'Play' : 'Load tab preset and play it in the Mixer'
+  tab.els.mixPlayPause.title = playing ? 'Pause' : isActivePreset ? 'Play' : 'Load this preset and play it in the Mixer'
   tab.els.mixPlayPause.disabled = !tab.selectedPresetId
 
-  if (tab.mode === 'group' && tab.selectedGroupId) tab.els.mixPlayPause.title = playing ? 'Pause' : 'Play tab group only'
+  if (tab.mode === 'group' && tab.selectedGroupId) tab.els.mixPlayPause.title = playing ? 'Pause' : 'Play this group only'
   // Play is the solo now, so the separate Solo button stays hidden.
   tab.els.mixSoloGroup.classList.add('hidden')
   // The preview module is built after els are looked up (arrangeBar), so

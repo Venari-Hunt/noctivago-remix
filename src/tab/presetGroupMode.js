@@ -231,7 +231,7 @@ export async function saveWholeMix(tab) {
     const local = tab.presets.find((p) => p.id === tab.selectedPresetId)
     if (local) local.wholeMix = updated?.wholeMix ?? null
     tab.dispatchWholeMixPreview(tab.wholeMixSaved)
-    tab.els.mixStatus.textContent = 'Saved. Load tab preset in the Mixer to hear it.'
+    tab.els.mixStatus.textContent = 'Saved. Load this preset in the Mixer to hear it.'
   } catch (err) {
     console.error('Editor: preset save failed', err)
     tab.els.mixStatus.textContent = `Save failed: ${err.message}`
@@ -308,7 +308,10 @@ export async function copyGroupToPreset(tab, targetPresetId) {
   const freshPresets = await tab.api.presets.list()
   const targetPreset = freshPresets.find((p) => p.id === targetPresetId)
   if (!targetPreset) return
-  const newGroup = { name: sourceGroup.name, soundIds: [...sourceGroup.soundIds], filters: cloneGroupFilters(sourceGroup.filters) }
+  // A sound is in one group of a preset, as in the lists of members: the ones grouped there already stay where they are.
+  const grouped = new Set((targetPreset.groups ?? []).flatMap((g) => g.soundIds))
+  const stayed = sourceGroup.soundIds.filter((id) => grouped.has(id)).length
+  const newGroup = { name: sourceGroup.name, soundIds: sourceGroup.soundIds.filter((id) => !grouped.has(id)), filters: cloneGroupFilters(sourceGroup.filters) }
   const updatedGroups = [...(targetPreset.groups ?? []), newGroup]
   const saved = await tab.api.presets.updateGroups(targetPresetId, updatedGroups)
   tab.presets = freshPresets.map((p) => (p.id === targetPresetId ? (saved ?? { ...p, groups: updatedGroups }) : p))
@@ -317,7 +320,8 @@ export async function copyGroupToPreset(tab, targetPresetId) {
     tab.renderGroupSelectOptions()
   }
   window.dispatchEvent(new CustomEvent('noctivago:sound-groups-changed', { detail: { presetId: targetPresetId } }))
-  tab.els.mixStatus.textContent = `Copied "${sourceGroup.name}" to "${targetPreset.name}".`
+  const note = stayed ? ` ${stayed === 1 ? 'One sound was' : `${stayed} sounds were`} in a group there already and stayed in it.` : ''
+  tab.els.mixStatus.textContent = `Copied "${sourceGroup.name}" to "${targetPreset.name}".${note}`
 }
 
 export function selectGroup(tab, id) {
@@ -413,7 +417,8 @@ export function toggleGroupMember(tab, soundId) {
 // see toggleGroupMember's own comment for why this can't just be
 // toggleGroupMember's own private queue.
 export function queueGroupMutation(tab, fn) {
-  tab._groupMemberQueue = (tab._groupMemberQueue ?? Promise.resolve()).then(fn)
+  // One that failed must not hold back the ones after it: every later change to a group was skipped without a word.
+  tab._groupMemberQueue = (tab._groupMemberQueue ?? Promise.resolve()).catch(() => {}).then(fn)
   return tab._groupMemberQueue
 }
 
