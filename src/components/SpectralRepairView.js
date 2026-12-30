@@ -571,6 +571,14 @@ export function createSpectralRepairController(canvas) {
   }
 
   function onKeyDown(event) {
+    // Undo or Delete mid-drag would take away the area being dragged.
+    if (drag) {
+      if (event.key === 'Delete' || event.key === 'Backspace' || ((event.ctrlKey || event.metaKey) && /^[zy]$/i.test(event.key))) {
+        event.preventDefault()
+        event.stopPropagation()
+      }
+      return
+    }
     if ((event.ctrlKey || event.metaKey) && !event.altKey) {
       const key = event.key.toLowerCase()
       if (key !== 'z' && key !== 'y') return
@@ -872,10 +880,12 @@ export function createSpectralRepairController(canvas) {
     },
     // The list from outside (a sound loaded, a preset picked): an edit made
     // here comes back equal and keeps the undo steps; anything else starts over.
-    setRegions(list) {
+    // `newSound`: another sound was opened, its undo steps start empty even
+    // when both sounds have the same (often no) areas.
+    setRegions(list, { newSound = false } = {}) {
       regions = normalizeRegions(list)
       const json = JSON.stringify(regions)
-      if (json !== lastJson) {
+      if (newSound || json !== lastJson) {
         undoStack.length = 0
         redoStack.length = 0
         lastJson = json

@@ -80,7 +80,7 @@ export function soundLoaderCallbacks(tab) {
     closeMarkerPopover,
     loadMarkers,
     setMarkers: (markers) => tab.setMarkers(markers, { save: false }),
-    setSpectralRegions: (regions) => tab.spectralView.setRegions(regions),
+    setSpectralRegions: (regions) => tab.spectralView.setRegions(regions, { newSound: true }),
     updateSpectralControls: () => tab.updateSpectralControls(),
     syncNoiseBand: () => tab.syncNoiseBand(),
     resetSpectrogramKey: () => { tab._spectrogramKey = null },
