@@ -721,8 +721,11 @@ export class PreviewSource {
     incoming.audioEl.currentTime = this._regionStart()
     incoming.audioEl.play().catch(() => {})
 
-    rampEqualPower(active.crossfadeGain.gain, now, fade, 1, 0)
-    rampEqualPower(incoming.crossfadeGain.gain, now, fade, 0, 1)
+    // `fade` is in the sound's own time, like in the saved clip: at 2x it is over in half of it. Ramps of the full
+    // length were cut off at 70% loudness there, a click at every loop.
+    const seconds = fade / (active.audioEl.playbackRate || 1)
+    rampEqualPower(active.crossfadeGain.gain, now, seconds, 1, 0)
+    rampEqualPower(incoming.crossfadeGain.gain, now, seconds, 0, 1)
 
     this._crossfading = true
   }
