@@ -14,7 +14,11 @@ export function soundLoaderCallbacks(tab) {
     findEntry: (id) => tab.library.find((s) => s.id === id),
     currentId: () => tab.currentEntry?.id,
     clearSolo: () => tab.setSolo(false),
-    setCurrentEntry: (entry) => { tab.currentEntry = entry },
+    setCurrentEntry: (entry) => {
+      tab.currentEntry = entry
+      // Until it is open, the trim on screen is still the last sound's: with no saved state there is nothing to save.
+      tab.savedSnapshot = null
+    },
     // `entry` (from tab.library) is already the effective view (baseline merged
     // with tab preset's own override) as of refreshLibrary()'s last call.
     pinEditingPreset: () => {

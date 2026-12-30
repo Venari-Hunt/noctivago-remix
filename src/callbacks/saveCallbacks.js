@@ -8,7 +8,7 @@ export function saveCallbacks(tab) {
     getFluctuation: () => tab.fluctuation,
     getPresets: () => tab.presets,
     setPresets: (presets) => { tab.presets = presets },
-    hasLoopEditor: () => !!tab.loopEditorController,
+    hasLoopEditor: () => !!tab.loopEditorController && !!tab.savedSnapshot, // null while a sound is opening
     getLoopPoints: () => tab.loopEditorController.getLoopPoints(),
     isViewingB: () => tab.eqCompareViewing === 'B',
     isCompareSaved: () => tab.compare.isSaved,
