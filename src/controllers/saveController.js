@@ -26,36 +26,52 @@ export function nextCopyName(existingNames, baseName) {
 }
 
 export function createSaveController(d) {
-  let inProgress = false
+  let current = null // the save now running, or the last of those waiting in line
 
     // trigger: 'manual' (the Save button) or 'auto' (runAutosave) - only
     // changes the status-line wording below, everything else about the save
-    // is identical either way. _saveInProgress guards against a manual click
+    // is identical either way. `current` guards against a manual click
     // and a debounced autosave firing at the same moment starting two
-    // overlapping bakes of the same sound.
+    // overlapping bakes of the same sound. queue: this is the last chance for
+    // these settings (another sound is about to open), so a running save makes
+    // it wait instead of dropping it.
     async function save(options = {}) {
-      const { trigger = 'manual', forceBake = false } = options
+      const { trigger = 'manual', forceBake = false, queue = false } = options
       // Defense in depth - the Save button is already disabled while viewing
       // B (see updateSaveButtonState), but currentFilters() would silently
       // read B's read-only data instead of A's real live edits if this ever
       // ran anyway.
       if (!d.getEntry() || !d.hasLoopEditor() || d.isViewingB() || d.isCompareSaved()) return
-      if (inProgress) return
-      inProgress = true
+      if (current && !queue) return
+      const job = runSave(trigger, forceBake, current)
+      current = job
+      try {
+        await job
+      } finally {
+        if (current === job) current = null
+      }
+    }
+
+    async function runSave(trigger, forceBake, previous) {
       d.saveWorking(trigger === 'auto' ? 'Auto-saving' : 'Saving')
       try {
-        await performSave(trigger, forceBake)
+        await performSave(trigger, forceBake, previous)
         d.saveDone(trigger === 'auto' ? 'Auto-saved' : 'Changes saved')
       } catch (err) {
         d.saveFail("Couldn't save. Try again")
         d.updateSaveButtonState()
         throw err
-      } finally {
-        inProgress = false
       }
+      await rereadLibrary()
     }
 
-    async function performSave(trigger, forceBake = false) {
+    // The sound list holds its own copies of the sounds, read again on every tab switch: without
+    // this, Cancel or picking the sound again showed it as it was before the save.
+    async function rereadLibrary() {
+      await d.refreshLibrary().catch((err) => console.error('Editor: failed to refresh library after a save', err))
+    }
+
+    async function performSave(trigger, forceBake, previous) {
       const savedWord = trigger === 'auto' ? 'Auto-saved' : 'Saved'
       const id = d.getEntry().id
       // BUG FIX (self-review, v0.1.196): everything this async function reads
@@ -63,7 +79,7 @@ export function createSaveController(d) {
       // `this.fluctuation` - can legitimately change mid-save, since nothing
       // stops the user from clicking a different sound in the Remix picker
       // (loadSound() reassigns these immediately, with no lock against an
-      // in-flight save/autosave; `_saveInProgress` only guards two overlapping
+      // in-flight save/autosave; `current` only guards two overlapping
       // save() calls, not a save racing a sound switch). Without capturing a
       // stable reference up front, a bake that resolves after the switch wrote
       // its results onto the *new* sound's currentEntry (corrupting it with
@@ -101,6 +117,7 @@ export function createSaveController(d) {
       // own effectiveCrossfadeSeconds exactly — keep in sync if this ever
       // changes.
       const effectiveCrossfadeSeconds = effectiveCrossfade(playMode, speedPitch, crossfadeSeconds)
+      if (previous) await previous.catch(() => {}) // everything is read by now, so the next sound may open
 
       // Per-preset sound overrides (planned 2026-09-12, "presets as primary
       // context"): if this sound is a member of the preset this editing
@@ -213,6 +230,7 @@ export function createSaveController(d) {
         d.emit('noctivago:sound-fluctuation-changed', { soundId: id, fluctuation: savingFluctuation })
         if (stillEditingThisEntry()) d.commitFluctuationSnapshot()
       }
+      await rereadLibrary() // before the bake, which can take seconds
 
       // Only fluctuation (or nothing) changed - the existing bake, if any, is
       // still valid. Skip the ffmpeg re-render.
@@ -237,7 +255,7 @@ export function createSaveController(d) {
       // sound (see core's LocalFileSoundSource), but Pitch and Reverse need
       // the real ffmpeg render to take effect at all.
       if (loopEnd - loopStart <= MAX_BUFFER_CLIP_SECONDS) {
-        d.beginBake(trigger)
+        if (stillEditingThisEntry()) d.beginBake(trigger)
         // BUG FIX (self-review, v0.1.196): an unhandled rejection here (a real
         // IPC/main-process failure, not just ffmpeg's own {ok:false} result)
         // used to skip notifyLiveReconcile() entirely and leave the Save
@@ -448,10 +466,22 @@ export function createSaveController(d) {
       await d.refreshLibrary()
     }
 
+  // A failed step used to leave the button off and the line at "Saving…" until a restart.
+  const orSayFailed = (make, setDisabled, text) => async () => {
+    try {
+      await make()
+    } catch (err) {
+      setDisabled(false)
+      d.setStatus(text)
+      await rereadLibrary()
+      throw err
+    }
+  }
+
   return {
     save,
-    saveAsCopy,
-    saveSegmentAsNew,
-    isSaving: () => inProgress
+    saveAsCopy: orSayFailed(saveAsCopy, (v) => d.setSaveAsCopyDisabled(v), 'Save as copy failed. Try again.'),
+    saveSegmentAsNew: orSayFailed(saveSegmentAsNew, (v) => d.setSaveSegmentDisabled(v), 'Save segment failed. Try again.'),
+    isSaving: () => current !== null
   }
 }
