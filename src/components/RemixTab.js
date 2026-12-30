@@ -3847,6 +3847,8 @@ ${shotAxisMarkup('editor-schedule-speed', 'Speed', '(a random tempo every trigge
     // the EQ graph's own per-band Solo already uses.
     this.setSolo(false)
     this.currentEntry = entry
+    // Until it is open, the trim on screen is still the last sound's: with no saved state there is nothing to save.
+    this.savedSnapshot = null
     // Per-preset sound overrides (planned 2026-09-12): pins which preset
     // this editing session's Save targets. `entry` (from this.library) is
     // already the *effective* view (baseline merged with this preset's own
@@ -4062,7 +4064,7 @@ ${shotAxisMarkup('editor-schedule-speed', 'Speed', '(a random tempo every trigge
     // B (see updateSaveButtonState), but currentFilters() would silently
     // read B's read-only data instead of A's real live edits if this ever
     // ran anyway.
-    if (!this.currentEntry || !this.loopEditorController || this.eqCompareViewing === 'B') return
+    if (!this.currentEntry || !this.loopEditorController || !this.savedSnapshot || this.eqCompareViewing === 'B') return
     if (this._saveInProgress && !queue) return
     this._saveInProgress = true
     const job = this.performSave(trigger, forceBake, this._saveJob).then(() => this.rereadLibrary())
@@ -4445,7 +4447,7 @@ ${shotAxisMarkup('editor-schedule-speed', 'Speed', '(a random tempo every trigge
   // call, same MAX_BUFFER_CLIP_SECONDS cap) but targets the brand-new id
   // library.duplicateSound() hands back instead of this.currentEntry.id.
   async saveAsCopy() {
-    if (!this.currentEntry || !this.loopEditorController || this.eqCompareViewing === 'B') return
+    if (!this.currentEntry || !this.loopEditorController || !this.savedSnapshot || this.eqCompareViewing === 'B') return
     try {
       await this.makeCopy()
     } catch (err) {
