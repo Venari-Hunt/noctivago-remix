@@ -108,6 +108,8 @@ export function flushFluctuation(tab) {
     .updateFluctuation(id, fluctuation)
     .then(() => {
       if (tab.currentEntry?.id === id) tab.currentEntry.fluctuation = fluctuation
+      // The sound list has its own copy (see the save): without this, opening the sound again showed the old drift.
+      tab.refreshLibrary().catch((err) => console.error('Editor: failed to refresh library after a drift save', err))
       window.dispatchEvent(
         new CustomEvent('noctivago:sound-fluctuation-changed', { detail: { soundId: id, fluctuation } })
       )

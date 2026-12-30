@@ -928,7 +928,7 @@ export function createLoopEditorController(canvas) {
       return { loopStart, loopEnd }
     },
     setLoopPoints(newStart, newEnd) {
-      loopStart = Math.min(Math.max(newStart, 0), duration)
+      loopStart = Math.min(Math.max(newStart, 0), Math.max(0, duration - MIN_LOOP_SECONDS)) // a start at the very end left a loop of no length
       loopEnd = Math.min(Math.max(newEnd, loopStart + MIN_LOOP_SECONDS), duration)
       redraw()
       onChange({ loopStart, loopEnd })
