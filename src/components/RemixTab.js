@@ -2932,6 +2932,8 @@ ${shotAxisMarkup('editor-schedule-speed', 'Speed', '(a random tempo every trigge
       .updateFluctuation(id, fluctuation)
       .then(() => {
         if (this.currentEntry?.id === id) this.currentEntry.fluctuation = fluctuation
+        // The sound list has its own copy (see the save): without this, opening the sound again showed the old drift.
+        this.refreshLibrary().catch((err) => console.error('Editor: failed to refresh library after a drift save', err))
         window.dispatchEvent(
           new CustomEvent('noctivago:sound-fluctuation-changed', { detail: { soundId: id, fluctuation } })
         )
