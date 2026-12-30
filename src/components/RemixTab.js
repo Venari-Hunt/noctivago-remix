@@ -229,7 +229,7 @@ export default class EditorPlugin {
       if (this.currentEntry?.id === soundId) return
       if (this.currentEntry && !(await this.confirmLeaveIfDirty())) return
       await this.refreshLibrary().catch((err) => console.error('Editor: failed to refresh library', err))
-      this.selectPickerSound(soundId)
+      this.selectPickerSound(soundId, { keepEdits: false }) // asked above
     }
     window.addEventListener('noctivago:edit-sound', this._onEditSound)
 
@@ -2212,9 +2212,17 @@ ${shotAxisMarkup('editor-schedule-speed', 'Speed', '(a random tempo every trigge
     input.scrollLeft = 0
   }
 
-  selectPickerSound(id) {
+  // Saves what the 3 s autosave has not saved yet, before another sound opens (which cancels it).
+  saveEditsNow() {
+    if (this.eqCompareViewing === 'B') this.switchEqCompareView('A')
+    if (!this.hasUnsavedChanges()) return
+    this.save({ trigger: 'auto', queue: true }).catch((err) => console.error('Editor: save before opening another sound failed', err))
+  }
+
+  selectPickerSound(id, { keepEdits = true } = {}) {
     const entry = this.editableSounds().find((s) => s.id === id)
     if (!entry) return
+    if (keepEdits) this.saveEditsNow()
     this.setSearchValue(entry.name)
     this.pickerQuery = ''
     this.closePicker()
@@ -2230,6 +2238,7 @@ ${shotAxisMarkup('editor-schedule-speed', 'Speed', '(a random tempo every trigge
   }
 
   showEmpty() {
+    this.saveEditsNow()
     this.currentEntry = null
     this.disposePreview()
     this.els.panel.classList.add('hidden')
@@ -3612,7 +3621,7 @@ ${shotAxisMarkup('editor-schedule-speed', 'Speed', '(a random tempo every trigge
   // that existing path to a button instead of requiring a re-pick.
   cancelEdits() {
     if (!this.currentEntry) return
-    this.selectPickerSound(this.currentEntry.id)
+    this.selectPickerSound(this.currentEntry.id, { keepEdits: false })
   }
 
   // The leave-confirmation prompt (Yes/No/Don't ask again) - TabHost's
@@ -4044,24 +4053,37 @@ ${shotAxisMarkup('editor-schedule-speed', 'Speed', '(a random tempo every trigge
   // changes the status-line wording below, everything else about the save
   // is identical either way. _saveInProgress guards against a manual click
   // and a debounced autosave firing at the same moment starting two
-  // overlapping bakes of the same sound.
+  // overlapping bakes of the same sound. queue: this is the last chance for
+  // these settings (another sound is about to open), so a running save makes
+  // it wait instead of dropping it.
   async save(options = {}) {
-    const { trigger = 'manual', forceBake = false } = options
+    const { trigger = 'manual', forceBake = false, queue = false } = options
     // Defense in depth - the Save button is already disabled while viewing
     // B (see updateSaveButtonState), but currentFilters() would silently
     // read B's read-only data instead of A's real live edits if this ever
     // ran anyway.
     if (!this.currentEntry || !this.loopEditorController || this.eqCompareViewing === 'B') return
-    if (this._saveInProgress) return
+    if (this._saveInProgress && !queue) return
     this._saveInProgress = true
+    const job = this.performSave(trigger, forceBake, this._saveJob).then(() => this.rereadLibrary())
+    this._saveJob = job
     try {
-      await this.performSave(trigger, forceBake)
+      await job
     } finally {
-      this._saveInProgress = false
+      if (this._saveJob === job) {
+        this._saveJob = null
+        this._saveInProgress = false
+      }
     }
   }
 
-  async performSave(trigger, forceBake = false) {
+  // this.library holds its own copies of the sounds, read again on every tab switch: without
+  // this, Cancel or picking the sound again showed it as it was before the save.
+  async rereadLibrary() {
+    await this.refreshLibrary().catch((err) => console.error('Editor: failed to refresh library after a save', err))
+  }
+
+  async performSave(trigger, forceBake = false, previous = null) {
     const savedWord = trigger === 'auto' ? 'Auto-saved' : 'Saved'
     const id = this.currentEntry.id
     // BUG FIX (self-review, v0.1.196): everything this async function reads
@@ -4108,6 +4130,7 @@ ${shotAxisMarkup('editor-schedule-speed', 'Speed', '(a random tempo every trigge
     // changes.
     const effectiveCrossfadeSeconds =
       playMode === 'scatter' || playMode === 'scheduled' || speedPitch.dopplerEnabled ? 0 : crossfadeSeconds
+    if (previous) await previous.catch(() => {}) // everything is read by now, so the next sound may open
 
     // Per-preset sound overrides (planned 2026-09-12, "presets as primary
     // context"): if this sound is a member of the preset this editing
@@ -4222,6 +4245,7 @@ ${shotAxisMarkup('editor-schedule-speed', 'Speed', '(a random tempo every trigge
       )
       if (stillEditingThisEntry()) this.savedFluctuationSnapshot = this.fluctuationSnapshot()
     }
+    await this.rereadLibrary() // before the bake, which can take seconds
 
     // Only fluctuation (or nothing) changed - the existing bake, if any, is
     // still valid. Skip the ffmpeg re-render.
@@ -4246,8 +4270,10 @@ ${shotAxisMarkup('editor-schedule-speed', 'Speed', '(a random tempo every trigge
     // sound (see core's LocalFileSoundSource), but Pitch and Reverse need
     // the real ffmpeg render to take effect at all.
     if (loopEnd - loopStart <= MAX_BUFFER_CLIP_SECONDS) {
-      this.els.save.disabled = true
-      this.els.saveLabel.textContent = trigger === 'auto' ? 'Auto-saving…' : 'Saving…'
+      if (stillEditingThisEntry()) {
+        this.els.save.disabled = true
+        this.els.saveLabel.textContent = trigger === 'auto' ? 'Auto-saving…' : 'Saving…'
+      }
       // BUG FIX (self-review, v0.1.196): an unhandled rejection here (a real
       // IPC/main-process failure, not just ffmpeg's own {ok:false} result)
       // used to skip notifyLiveReconcile() entirely and leave the Save
@@ -4420,6 +4446,18 @@ ${shotAxisMarkup('editor-schedule-speed', 'Speed', '(a random tempo every trigge
   // library.duplicateSound() hands back instead of this.currentEntry.id.
   async saveAsCopy() {
     if (!this.currentEntry || !this.loopEditorController || this.eqCompareViewing === 'B') return
+    try {
+      await this.makeCopy()
+    } catch (err) {
+      // The button used to stay off, and the line at "Saving a copy…", until a restart.
+      this.els.saveAsCopy.disabled = false
+      this.els.saveStatus.textContent = 'Save as copy failed. Try again.'
+      await this.rereadLibrary()
+      throw err
+    }
+  }
+
+  async makeCopy() {
     const { loopStart, loopEnd } = this.loopEditorController.getLoopPoints()
     const filters = this.currentFilters()
     const crossfadeMs = this.currentCrossfadeMs()
