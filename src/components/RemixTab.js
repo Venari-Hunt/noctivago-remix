@@ -5262,7 +5262,10 @@ ${shotAxisMarkup('editor-schedule-speed', 'Speed', '(a random tempo every trigge
     const freshPresets = await this.api.presets.list()
     const targetPreset = freshPresets.find((p) => p.id === targetPresetId)
     if (!targetPreset) return
-    const newGroup = { name: sourceGroup.name, soundIds: [...sourceGroup.soundIds], filters: cloneGroupFilters(sourceGroup.filters) }
+    // A sound is in one group of a preset, as in the lists of members: the ones grouped there already stay where they are.
+    const grouped = new Set((targetPreset.groups ?? []).flatMap((g) => g.soundIds))
+    const stayed = sourceGroup.soundIds.filter((id) => grouped.has(id)).length
+    const newGroup = { name: sourceGroup.name, soundIds: sourceGroup.soundIds.filter((id) => !grouped.has(id)), filters: cloneGroupFilters(sourceGroup.filters) }
     const updatedGroups = [...(targetPreset.groups ?? []), newGroup]
     const saved = await this.api.presets.updateGroups(targetPresetId, updatedGroups)
     this.presets = freshPresets.map((p) => (p.id === targetPresetId ? (saved ?? { ...p, groups: updatedGroups }) : p))
@@ -5271,7 +5274,8 @@ ${shotAxisMarkup('editor-schedule-speed', 'Speed', '(a random tempo every trigge
       this.renderGroupSelectOptions()
     }
     window.dispatchEvent(new CustomEvent('noctivago:sound-groups-changed', { detail: { presetId: targetPresetId } }))
-    this.els.mixStatus.textContent = `Copied "${sourceGroup.name}" to "${targetPreset.name}".`
+    const note = stayed ? ` ${stayed === 1 ? 'One sound was' : `${stayed} sounds were`} in a group there already and stayed in it.` : ''
+    this.els.mixStatus.textContent = `Copied "${sourceGroup.name}" to "${targetPreset.name}".${note}`
   }
 
   selectGroup(id) {
@@ -5367,7 +5371,8 @@ ${shotAxisMarkup('editor-schedule-speed', 'Speed', '(a random tempo every trigge
   // see toggleGroupMember's own comment for why this can't just be
   // toggleGroupMember's own private queue.
   queueGroupMutation(fn) {
-    this._groupMemberQueue = (this._groupMemberQueue ?? Promise.resolve()).then(fn)
+    // One that failed must not hold back the ones after it: every later change to a group was skipped without a word.
+    this._groupMemberQueue = (this._groupMemberQueue ?? Promise.resolve()).catch(() => {}).then(fn)
     return this._groupMemberQueue
   }
 
