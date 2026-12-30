@@ -33,6 +33,7 @@ function deps(over = {}) {
     fluctuationDirty: () => false,
     getEditingPresetId: () => null,
     getFluctuation: () => ({}),
+    refreshLibrary: async () => {},
     ...over
   }
   return { d, calls }
@@ -133,4 +134,49 @@ test('Save segment reports a failure to create the sound', async () => {
   })
   await createSaveController(d).saveSegmentAsNew()
   assert.deepEqual(status, ['disabled:true', 'Saving the segment as "Rain copy"…', 'disabled:false', 'Save segment failed — could not create the new sound.'])
+})
+
+test('a queued save waits for the running one and writes the settings it was asked with', async () => {
+  let release
+  const gate = new Promise((r) => { release = r })
+  const ends = []
+  let end = 5
+  const { d } = deps({
+    getLoopPoints: () => ({ loopStart: 0, loopEnd: end }),
+    currentFilters: () => ({}), currentCrossfadeMs: () => 0, currentSpeedPitch: () => ({}), currentPlayMode: () => 'loop',
+    currentScatterConfig: () => ({}), currentScheduleConfig: () => ({}), commitSavedSnapshot: () => {}, setStatus: () => {},
+    api: {
+      library: {
+        updateLoopPoints: async (id, p) => { ends.push(p.loopEnd); if (p.loopEnd === 5) await gate },
+        updateFilters: async () => {}, updateCrossfade: async () => {}, updateSpeedPitch: async () => {},
+        updatePlayMode: async () => {}, updateScatterConfig: async () => {}, updateSchedule: async () => {}
+      }
+    }
+  })
+  const ctl = createSaveController(d)
+  const first = ctl.save()
+  end = 9
+  const second = ctl.save({ queue: true })
+  end = 1 // another sound is open by now
+  await new Promise((r) => setTimeout(r, 5))
+  assert.deepEqual(ends, [5])
+  release()
+  await Promise.all([first, second])
+  assert.deepEqual(ends, [5, 9])
+  assert.equal(ctl.isSaving(), false)
+})
+
+test('Save as copy that breaks halfway says so and gives the button back', async () => {
+  const status = []
+  const { d } = deps({
+    getLoopPoints: () => ({ loopStart: 0, loopEnd: 1 }),
+    currentFilters: () => ({}), currentCrossfadeMs: () => 0, currentSpeedPitch: () => ({}), currentPlayMode: () => 'loop',
+    currentScatterConfig: () => ({}), currentScheduleConfig: () => ({}),
+    nextCopyName: (n) => `${n} copy`,
+    setStatus: (t) => status.push(t),
+    setSaveAsCopyDisabled: (v) => status.push(`disabled:${v}`),
+    api: { library: { duplicateSound: async () => ({ id: 'new' }), updateLoopPoints: async () => { throw new Error('disk full') } } }
+  })
+  await assert.rejects(createSaveController(d).saveAsCopy(), /disk full/)
+  assert.deepEqual(status.slice(-2), ['disabled:false', 'Save as copy failed. Try again.'])
 })

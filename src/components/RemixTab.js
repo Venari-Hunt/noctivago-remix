@@ -286,7 +286,7 @@ export default class EditorPlugin {
       if (this.currentEntry?.id === soundId) return
       if (this.currentEntry && !(await this.confirmLeaveIfDirty())) return
       await this.refreshLibrary().catch((err) => console.error('Editor: failed to refresh library', err))
-      this.selectPickerSound(soundId)
+      this.selectPickerSound(soundId, { keepEdits: false }) // asked above
     }
     window.addEventListener('noctivago:edit-sound', this._onEditSound)
 
@@ -948,9 +948,18 @@ export default class EditorPlugin {
     input.scrollLeft = 0
   }
 
-  selectPickerSound(id) {
+  // Saves what the 3 s autosave has not saved yet, before another sound opens (which cancels it).
+  saveEditsNow() {
+    this.leaveCompareView()
+    if (this.eqCompareViewing === 'B') this.switchEqCompareView('A')
+    if (!this.hasUnsavedChanges()) return
+    this.save({ trigger: 'auto', queue: true }).catch((err) => console.error('Editor: save before opening another sound failed', err))
+  }
+
+  selectPickerSound(id, { keepEdits = true } = {}) {
     const entry = this.editableSounds().find((s) => s.id === id)
     if (!entry) return
+    if (keepEdits) this.saveEditsNow()
     this.setSearchValue(entry.name)
     this.pickerQuery = ''
     this.closePicker()
@@ -966,7 +975,7 @@ export default class EditorPlugin {
   }
 
   showEmpty() {
-    this.leaveCompareView()
+    this.saveEditsNow()
     this.currentEntry = null
     this.disposePreview()
     this.els.panel.classList.add('hidden')
@@ -2004,7 +2013,7 @@ export default class EditorPlugin {
     if (!this.currentEntry) return
     const hadEdits = this.hasUnsavedChanges() || this.fluctuationDirty()
     this.leaveCompareView()
-    this.selectPickerSound(this.currentEntry.id)
+    this.selectPickerSound(this.currentEntry.id, { keepEdits: false })
     if (hadEdits) this.saveMorph?.canceled('Changes canceled')
   }
 
