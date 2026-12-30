@@ -199,3 +199,31 @@ test('updateMixVolumeUI hides the volume row when the app reports no volume', { 
   mixPlaybackMethods.updateMixVolumeUI(tab, {})
   assert.deepEqual(toggles, [['rx-mixvol-on', false]])
 })
+
+test('a change to a group that fails does not stop the ones after it', { skip: !presetGroupMode }, async () => {
+  const tab = {}
+  const done = []
+  await assert.rejects(presetGroupMode.queueGroupMutation(tab, async () => { throw new Error('disk full') }))
+  await presetGroupMode.queueGroupMutation(tab, async () => done.push('second'))
+  assert.deepEqual(done, ['second'])
+})
+
+test('copying a group leaves out the sounds that are in a group there already', { skip: !presetGroupMode }, async () => {
+  const written = []
+  const target = { id: 'p2', name: 'Square', groups: [{ id: 'g9', name: 'Rain', soundIds: ['b'] }] }
+  const tab = {
+    els: { mixCopyGroupTo: { value: 'p2' }, mixStatus: {} },
+    selectedPresetId: 'p1',
+    selectedGroupId: 'g1',
+    groups: [{ id: 'g1', name: 'Crowd', soundIds: ['a', 'b'], filters: null }],
+    api: { presets: { list: async () => [{ id: 'p1' }, target], updateGroups: async (id, groups) => { written.push([id, groups]); return { ...target, groups } } } }
+  }
+  globalThis.window = { dispatchEvent: () => {} }
+  try {
+    await presetGroupMode.copyGroupToPreset(tab, 'p2')
+  } finally {
+    delete globalThis.window
+  }
+  assert.deepEqual(written[0][1].map((g) => g.soundIds), [['b'], ['a']])
+  assert.equal(tab.els.mixStatus.textContent, 'Copied "Crowd" to "Square". One sound was in a group there already and stayed in it.')
+})
